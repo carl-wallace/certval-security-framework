@@ -14,9 +14,10 @@ use certval_cms::{
     content_decryption_parameters, ecc_cms_shared_info, recipient_matches, CmsEnvironment,
     ContentEncryptionAlgorithm, ContentEncryptionOutput, ContentParameters, DecryptContent,
     EncryptContent, EncryptKeyAgreement, EncryptKeyTransport, Error, KeyAgreeOutput,
-    KeyAgreementAlgorithm, KeyTransportAlgorithm, KeyWrapAlgorithm, RecipientCredential,
-    RecipientCredentialSource, Result, SharedRecipientCredential, SharedSigningCredential,
-    SigningCredential, SigningCredentialLookup, SigningCredentialSource, SigningKey,
+    KeyAgreementAlgorithm, KeyTransportAlgorithm, KeyTransportOutput, KeyWrapAlgorithm,
+    RecipientCredential, RecipientCredentialSource, Result, SharedRecipientCredential,
+    SharedSigningCredential, SigningCredential, SigningCredentialLookup, SigningCredentialSource,
+    SigningKey,
 };
 use cms::enveloped_data::RecipientIdentifier;
 use const_oid::db::rfc5912::{
@@ -180,7 +181,7 @@ impl EncryptKeyTransport for SecurityFrameworkCrypto {
         alg: KeyTransportAlgorithm,
         spki: &SubjectPublicKeyInfoOwned,
         cek: &[u8],
-    ) -> Result<Vec<u8>> {
+    ) -> Result<KeyTransportOutput> {
         let algorithm = key_transport_algorithm(alg)?;
         let Some((data, key_type)) = key_data(spki, KeyKind::Rsa) else {
             return Err(Error::Unrecognized);
@@ -191,7 +192,9 @@ impl EncryptKeyTransport for SecurityFrameworkCrypto {
             Error::Unrecognized
         })?;
         trace!("Security.framework performed key transport with {alg:?}");
-        Ok(encrypted)
+        Ok(KeyTransportOutput {
+            encrypted_key: encrypted,
+        })
     }
 }
 
